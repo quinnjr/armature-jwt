@@ -12,6 +12,7 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 ### Changed
 
 - Raised the MSRV to Rust 1.100 (`rust-version = "1.100"`); the CI MSRV job now checks on 1.100.0.
+- Replaced the `chrono` dependency with `time` 0.3 (`chrono` is unmaintained, RUSTSEC-2026-0543). `chrono` was only used internally to read the current time; no public type, field or function signature changes. `exp`/`nbf`/`iat` stay `i64` RFC 7519 NumericDate values (integer Unix seconds), so the token wire format is unchanged. Nothing to do for users beyond dropping `chrono` if they only had it for this crate.
 
 ### Removed
 
