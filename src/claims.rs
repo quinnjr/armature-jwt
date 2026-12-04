@@ -1,7 +1,7 @@
 // JWT claims structures
 
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
 /// Standard JWT claims (RFC 7519)
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -44,7 +44,7 @@ impl StandardClaims {
             aud: None,
             exp: None,
             nbf: None,
-            iat: Some(Utc::now().timestamp()),
+            iat: Some(OffsetDateTime::now_utc().unix_timestamp()),
             jti: None,
         }
     }
@@ -69,7 +69,7 @@ impl StandardClaims {
 
     /// Set expiration (from now + duration in seconds)
     pub fn with_expiration(mut self, seconds: i64) -> Self {
-        self.exp = Some(Utc::now().timestamp() + seconds);
+        self.exp = Some(OffsetDateTime::now_utc().unix_timestamp() + seconds);
         self
     }
 
@@ -88,7 +88,7 @@ impl StandardClaims {
     /// Check if token is expired
     pub fn is_expired(&self) -> bool {
         if let Some(exp) = self.exp {
-            exp < Utc::now().timestamp()
+            exp < OffsetDateTime::now_utc().unix_timestamp()
         } else {
             false
         }
@@ -177,14 +177,14 @@ mod tests {
     #[test]
     fn test_is_expired() {
         let expired_claims = StandardClaims {
-            exp: Some(Utc::now().timestamp() - 1000),
+            exp: Some(OffsetDateTime::now_utc().unix_timestamp() - 1000),
             ..Default::default()
         };
 
         assert!(expired_claims.is_expired());
 
         let valid_claims = StandardClaims {
-            exp: Some(Utc::now().timestamp() + 1000),
+            exp: Some(OffsetDateTime::now_utc().unix_timestamp() + 1000),
             ..Default::default()
         };
 
@@ -215,7 +215,7 @@ mod tests {
 
     #[test]
     fn test_with_not_before() {
-        let nbf = Utc::now().timestamp();
+        let nbf = OffsetDateTime::now_utc().unix_timestamp();
         let claims = StandardClaims::new().with_not_before(nbf);
         assert_eq!(claims.nbf, Some(nbf));
     }
@@ -231,7 +231,7 @@ mod tests {
         let claims = StandardClaims::new().with_expiration(3600);
         assert!(claims.exp.is_some());
         let exp = claims.exp.unwrap();
-        let now = Utc::now().timestamp();
+        let now = OffsetDateTime::now_utc().unix_timestamp();
         assert!(exp > now);
         assert!(exp <= now + 3600);
     }
@@ -245,7 +245,7 @@ mod tests {
     #[test]
     fn test_is_expired_exactly_now() {
         let claims = StandardClaims {
-            exp: Some(Utc::now().timestamp()),
+            exp: Some(OffsetDateTime::now_utc().unix_timestamp()),
             ..Default::default()
         };
         // Could be expired or not depending on timing - just check it doesn't panic
@@ -307,6 +307,44 @@ mod tests {
         assert_eq!(claims.sub, Some("test".to_string()));
         assert_eq!(claims.iss, Some("issuer".to_string()));
         assert_eq!(claims.exp, Some(1234567890));
+    }
+
+    /// `exp`/`nbf`/`iat` are RFC 7519 NumericDate values: integer Unix seconds, never
+    /// strings or fractional numbers. Pin the exact JSON so the encoding cannot drift.
+    #[test]
+    fn test_numeric_date_wire_format_is_pinned() {
+        let claims = StandardClaims {
+            sub: Some("u1".to_string()),
+            iss: None,
+            aud: None,
+            exp: Some(1_767_323_045),
+            nbf: Some(1_767_319_445),
+            iat: Some(1_767_319_445),
+            jti: None,
+        };
+
+        let json = serde_json::to_string(&claims).unwrap();
+        assert_eq!(
+            json,
+            r#"{"sub":"u1","exp":1767323045,"nbf":1767319445,"iat":1767319445}"#
+        );
+
+        let back: StandardClaims = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, claims);
+    }
+
+    #[test]
+    fn test_generated_timestamps_are_integer_seconds() {
+        let before = OffsetDateTime::now_utc().unix_timestamp();
+        let claims = StandardClaims::new().with_expiration(3600);
+        let after = OffsetDateTime::now_utc().unix_timestamp();
+
+        let value = serde_json::to_value(&claims).unwrap();
+        let iat = value["iat"].as_i64().expect("iat must be an integer");
+        let exp = value["exp"].as_i64().expect("exp must be an integer");
+        assert!(value["iat"].is_i64() && value["exp"].is_i64());
+        assert!((before..=after).contains(&iat));
+        assert!((before + 3600..=after + 3600).contains(&exp));
     }
 
     #[test]

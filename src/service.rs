@@ -196,7 +196,7 @@ impl JwtService {
     ///
     /// [`refresh_token`]: JwtService::refresh_token
     pub fn generate_token_pair<T: Serialize + Clone>(&self, claims: &T) -> Result<TokenPair> {
-        let now = chrono::Utc::now().timestamp();
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
 
         // Serialize the claims once and reuse the resulting `Value` for both tokens; only
         // `exp` and `token_use` differ between the access and refresh claims, so there is no
@@ -392,7 +392,7 @@ mod tests {
     }
 
     fn test_claims() -> TestClaims {
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
         TestClaims {
             sub: "123".to_string(),
             name: "Test".to_string(),
@@ -405,7 +405,7 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let service = JwtService::new(config).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
 
         let claims = TestClaims {
             sub: "123".to_string(),
@@ -428,7 +428,7 @@ mod tests {
         let config2 = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let service2 = JwtService::new(config2).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
 
         let claims = TestClaims {
             sub: "123".to_string(),
@@ -447,7 +447,7 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let service = JwtService::new(config).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
 
         let claims = TestClaims {
             sub: "123".to_string(),
@@ -482,7 +482,7 @@ mod tests {
 
         // Verify that the metadata refresh_expires_in matches the actual token lifetime
         // (refresh_token.exp - now ≈ refresh_expires_in, within tolerance of ±2 seconds)
-        let now = chrono::Utc::now().timestamp();
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
         let actual_lifetime = r_exp - now;
         let expected = pair.refresh_expires_in;
         assert!(
@@ -524,7 +524,7 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let service = JwtService::new(config).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
 
         let claims = TestClaims {
             sub: "123".to_string(),
@@ -546,7 +546,7 @@ mod tests {
             .with_audience(vec!["test-audience".to_string()]);
         let service = JwtService::new(config).unwrap();
 
-        let before = chrono::Utc::now().timestamp();
+        let before = time::OffsetDateTime::now_utc().unix_timestamp();
 
         let additional = serde_json::json!({
             "role": "admin",
@@ -697,7 +697,7 @@ mod tests {
         let service = JwtService::new(config).unwrap();
 
         let header = serde_json::json!({"alg": "none", "typ": "JWT"});
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
         let payload = serde_json::json!({"sub": "attacker", "exp": exp});
 
         let header_b64 = URL_SAFE_NO_PAD.encode(header.to_string());
@@ -754,7 +754,7 @@ mod tests {
         );
         let rs256_service = JwtService::new(rs256_config).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
         let claims = serde_json::json!({"sub": "user-123", "exp": exp});
 
         // Sanity check: a normally RS256-signed token verifies fine against this service.
@@ -787,7 +787,7 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let service = JwtService::new(config).unwrap();
 
-        let exp = chrono::Utc::now().timestamp() - 1000;
+        let exp = time::OffsetDateTime::now_utc().unix_timestamp() - 1000;
         let claims = TestClaims {
             sub: "123".to_string(),
             name: "Test".to_string(),

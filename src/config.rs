@@ -712,7 +712,7 @@ mod tests {
 
         let service = crate::service::JwtService::new(config).unwrap();
 
-        let now = chrono::Utc::now().timestamp();
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
         let claims = serde_json::json!({
             "sub": "user-1",
             "nbf": now + 3600,
@@ -738,7 +738,7 @@ mod tests {
 
         let service = crate::service::JwtService::new(config).unwrap();
 
-        let now = chrono::Utc::now().timestamp();
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
         let claims = serde_json::json!({
             "sub": "user-1",
             "nbf": now + 3600,

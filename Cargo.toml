@@ -1,8 +1,8 @@
 [package]
 name = "armature-jwt"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
-rust-version = "1.94.1"
+rust-version = "1.100"
 autobenches = false  # Disable auto-discovery, use explicit [[bench]] only
 authors = ["Joseph Quinn <quinn.josephr@proton.me>"]
 license = "Apache-2.0"
@@ -13,8 +13,7 @@ keywords = ["jwt", "token", "authentication", "security"]
 categories = ["authentication", "web-programming"]
 
 [dependencies]
-armature-core = { version = "0.12" }
-armature-log = { version = "0.3" }
+armature-log = { version = "0.4" }
 # `aws_lc_rs` backend (not `rust_crypto`): the RustCrypto backend pulls the `rsa`
 # crate, which is affected by the Marvin timing side channel (RUSTSEC-2023-0071)
 # with no fixed release. aws-lc-rs is constant-time and FIPS-capable.
@@ -22,7 +21,7 @@ jsonwebtoken = { version = "11.0", default-features = false, features = ["use_pe
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
-chrono = { version = "0.4", features = ["serde"] }
+time = "0.3.47"
 base64 = "0.23"
 
 [dev-dependencies]

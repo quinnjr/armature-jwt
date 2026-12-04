@@ -276,7 +276,7 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let manager = JwtManager::new(config).unwrap();
 
-        let exp = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp();
+        let exp = (time::OffsetDateTime::now_utc() + time::Duration::hours(1)).unix_timestamp();
 
         let claims = TestClaims {
             sub: "123".to_string(),
