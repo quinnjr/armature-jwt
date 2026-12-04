@@ -144,7 +144,7 @@ fn verify_access_rejects_refresh_token() {
 #[test]
 fn verify_access_rejects_unknown_token_use() {
     let manager = pair_manager();
-    let exp = chrono::Utc::now().timestamp() + 3600;
+    let exp = time::OffsetDateTime::now_utc().unix_timestamp() + 3600;
     let token = manager
         .sign(&serde_json::json!({ "sub": "u1", "exp": exp, "token_use": "id" }))
         .unwrap();
@@ -171,7 +171,7 @@ fn refresh_requires_refresh_typ_header() {
     // A hand-signed token claiming token_use=refresh but lacking the refresh
     // `typ` header (e.g. an app that signs caller-influenced claims) must not
     // be accepted by the refresh path.
-    let exp = chrono::Utc::now().timestamp() + 3600;
+    let exp = time::OffsetDateTime::now_utc().unix_timestamp() + 3600;
     let forged = manager
         .sign(&serde_json::json!({ "sub": "u1", "exp": exp, "token_use": "refresh" }))
         .unwrap();
