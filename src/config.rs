@@ -296,7 +296,8 @@ impl JwtConfig {
                 let secret = self.secret.as_ref().ok_or_else(|| {
                     crate::JwtError::ConfigError("Secret required for HMAC algorithms".to_string())
                 })?;
-                Ok(EncodingKey::from_secret(secret.as_bytes()))
+                EncodingKey::from_secret(secret.as_bytes())
+                    .map_err(|e| crate::JwtError::ConfigError(e.to_string()))
             }
             Algorithm::RS256
             | Algorithm::RS384
@@ -343,7 +344,8 @@ impl JwtConfig {
                 let secret = self.secret.as_ref().ok_or_else(|| {
                     crate::JwtError::ConfigError("Secret required for HMAC algorithms".to_string())
                 })?;
-                Ok(DecodingKey::from_secret(secret.as_bytes()))
+                DecodingKey::from_secret(secret.as_bytes())
+                    .map_err(|e| crate::JwtError::ConfigError(e.to_string()))
             }
             Algorithm::RS256
             | Algorithm::RS384
@@ -519,6 +521,22 @@ mod tests {
         let config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
         let key = config.decoding_key();
         assert!(key.is_ok());
+    }
+
+    #[test]
+    fn empty_hmac_secret_is_a_config_error_for_both_keys() {
+        // `JwtConfig::new` rejects it, but the field is public; jsonwebtoken 12
+        // refuses an empty HMAC key, and that must surface as a ConfigError.
+        let mut config = JwtConfig::new(TEST_SECRET.to_string()).unwrap();
+        config.secret = Some(String::new());
+        assert!(matches!(
+            config.encoding_key(),
+            Err(crate::JwtError::ConfigError(_))
+        ));
+        assert!(matches!(
+            config.decoding_key(),
+            Err(crate::JwtError::ConfigError(_))
+        ));
     }
 
     #[test]
